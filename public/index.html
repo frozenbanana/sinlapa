@@ -38,7 +38,7 @@
     <meta name="twitter:image" content="https://sinlapa.se/assets/sinlapa-OG.jpg" />
     <title>Sinlapa – Thai fusion och lunch i Malmö</title>
     <link rel="preload" href="/assets/hero.webp" as="image" type="image/webp" />
-    <link rel="stylesheet" href="/styles.css?v=20260808-icons" />
+    <link rel="stylesheet" href="/styles.css?v=20260808-drinks-compact" />
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -374,8 +374,8 @@
             <button class="filter" type="button" data-filter="special-bowls">Special Bowls</button>
             <button class="filter" type="button" data-filter="street-food">Street Food</button>
             <button class="filter" type="button" data-filter="desserts-barnmeny">Desserts &amp; Barnmeny</button>
-            <button class="filter" type="button" data-filter="dryck">Dryck</button>
             <button class="filter" type="button" data-filter="veg">Veg</button>
+            <button class="filter" type="button" data-filter="dryck">Dryck</button>
           </div>
         </div>
 
@@ -741,10 +741,12 @@
           </div>
         </div>
 
-        <div class="menu-category" data-category="dryck">
+        <div class="menu-category" data-category="dryck" id="drycker">
           <h3 class="menu-category-title">Drycker</h3>
-          <p class="menu-category-note">Kalla och varma traditionella thai drycker, alkoholfritt.</p>
+          <p class="menu-category-note">Från thailändskt te till öl, vin och drinkar. Öppna en kategori för att se utbud och priser.</p>
 
+          <details class="drink-section drink-section-thai">
+            <summary>Thai-drycker, te &amp; kaffe</summary>
           <div class="drink-board drink-board-teaser">
             <article class="drink-column drink-column-portrait">
               <img src="/assets/menu/dryck/thai-lime-iced-tea.webp" alt="Thai Lime Iced Tea" loading="lazy" />
@@ -837,7 +839,6 @@
                 </li>
               </ul>
             </article>
-            <button class="button button-ghost drink-open-grid" type="button" data-open-drink-filter>Se alla bilder</button>
           </div>
 
           <div class="drink-grid">
@@ -941,6 +942,107 @@
               </div>
             </article>
           </div>
+          </details>
+
+          <details class="drink-section drink-section-new">
+            <summary>Öl &amp; cider</summary>
+            <div class="drink-section-body drink-group-grid">
+              <div class="drink-group">
+              <h4>Flasköl</h4>
+              <ul class="drink-list">
+                <li><div>Carabao Lager <small>4,9 % · 32 cl / 62 cl</small></div><strong>68 / 128 kr</strong></li>
+                <li><div>Chang Lager <small>5,0 % · 32 cl / 62 cl</small></div><strong>69 / 129 kr</strong></li>
+                <li><div>Leo Lager <small>5,0 % · 33 cl / 63 cl</small></div><strong>69 / 129 kr</strong></li>
+                <li><div>Singha Lager <small>5,0 % · 33 cl / 63 cl</small></div><strong>69 / 129 kr</strong></li>
+                <li><div>San Miguel Lager <small>5,4 % · 33 cl</small></div><strong>74 kr</strong></li>
+                <li><div>Mariestads Export Lager <small>5,3 % · 50 cl</small></div><strong>85 kr</strong></li>
+                <li><div>S:t Annas Västkust IPA <small>5,5 % · 33 cl</small></div><strong>75 kr</strong></li>
+                <li><div>Daura Glutenfri Lager <small>5,4 % · 33 cl</small></div><strong>74 kr</strong></li>
+                <li><div>Folköl <small>3,5 %</small></div><strong>49 kr</strong></li>
+                <li><div>Lättöl <small>2,2 %</small></div><strong>45 kr</strong></li>
+                <li><div>Alkoholfri öl <small>0,0 %</small></div><strong>35 kr</strong></li>
+              </ul>
+              </div>
+              <div class="drink-group">
+              <h4>Fatöl</h4>
+              <ul class="drink-list">
+                <li><div>Fatöl lager <small>40 cl / 50 cl</small></div><strong>59 / 69 kr</strong></li>
+              </ul>
+              <h4>Cider</h4>
+              <ul class="drink-list">
+                <li><div>Bacardi Watermelon <small>4,0 % · 27,5 cl</small></div><strong>55 kr</strong></li>
+                <li><div>Briska Elderflower <small>4,5 % · 33 cl</small></div><strong>59 kr</strong></li>
+                <li><div>Halmstad Crush Mango Passion <small>4,5 % · 33 cl</small></div><strong>67 kr</strong></li>
+              </ul>
+              </div>
+            </div>
+          </details>
+
+          <details class="drink-section drink-section-new">
+            <summary>Vin</summary>
+            <div class="drink-section-body">
+              <ul class="drink-list drink-list-grid">
+                <li><div>Mousserande vin <small>Flaska · 200 ml</small></div><strong>90 kr</strong></li>
+                <li><div>Husets röda vin <small>Glas / flaska</small></div><strong>75 / 360 kr</strong></li>
+                <li><div>Husets vita vin <small>Glas / flaska</small></div><strong>75 / 360 kr</strong></li>
+                <li><div>Alkoholfritt vin <small>Glas / flaska</small></div><strong>65 / 290 kr</strong></li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="drink-section drink-section-new">
+            <summary>Drinkar &amp; signaturdrink</summary>
+            <div class="drink-section-body">
+              <ul class="drink-list drink-list-grid">
+                <li><div>Thai Rom &amp; Coke <small>4 cl · Thailändsk rom med Coca-Cola, serveras med is.</small></div><strong>129 kr</strong></li>
+                <li><div>Thai Whiskey Soda <small>4 cl · Thailändsk whiskey med soda, serveras med is.</small></div><strong>129 kr</strong></li>
+                <li><div>Thai Whiskey Coke <small>4 cl · Thailändsk whiskey med Coca-Cola, serveras med is.</small></div><strong>129 kr</strong></li>
+                <li><div>Jack Coke <small>4 cl · Jack Daniel’s whiskey med Coca-Cola, serveras med is.</small></div><strong>120 kr</strong></li>
+                <li><div>Irish Coffee <small>5 cl · Irländsk whiskey, kaffe, farinsocker och vispgrädde.</small></div><strong>130 kr</strong></li>
+                <li><div>Siam Green Velvet <small>Signaturdrink · Thailändskt grönt te, Kahlúa, is och vispgrädde.</small></div><strong>99 kr</strong></li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="drink-section drink-section-new">
+            <summary>Sprit &amp; shots</summary>
+            <div class="drink-section-body drink-group-grid">
+              <div class="drink-group">
+              <h4>Sprit · 4 cl</h4>
+              <ul class="drink-list">
+                <li><div>Jameson</div><strong>80 kr</strong></li>
+                <li><div>Jim Beam</div><strong>80 kr</strong></li>
+                <li><div>Jack Daniel’s</div><strong>80 kr</strong></li>
+              </ul>
+              </div>
+              <div class="drink-group">
+              <h4>Shots · 4 cl</h4>
+              <ul class="drink-list">
+                <li><div>Baileys</div><strong>68 kr</strong></li>
+                <li><div>Jägermeister</div><strong>72 kr</strong></li>
+                <li><div>Tequila</div><strong>76 kr</strong></li>
+                <li><div>Gammeldansk</div><strong>76 kr</strong></li>
+                <li><div>Vodka</div><strong>80 kr</strong></li>
+              </ul>
+              </div>
+            </div>
+          </details>
+
+          <details class="drink-section drink-section-new">
+            <summary>Läsk &amp; alkoholfritt</summary>
+            <div class="drink-section-body">
+              <ul class="drink-list drink-list-grid">
+                <li><div>Loka / Ramlösa</div><strong>20 kr</strong></li>
+                <li><div>Coca-Cola / Pepsi / Fanta</div><strong>25 kr</strong></li>
+                <li><div>Energidryck</div><strong>30 kr</strong></li>
+                <li><div>Kiviks Lemonad</div><strong>45 kr</strong></li>
+                <li><div>Juice</div><strong>39 kr</strong></li>
+                <li><div>Smakis / Festis</div><strong>18 kr</strong></li>
+                <li><div>Isvatten</div><strong>10 kr</strong></li>
+              </ul>
+              <p class="drink-section-note">Alkoholfri öl finns under Öl &amp; cider och alkoholfritt vin under Vin.</p>
+            </div>
+          </details>
         </div>
 
         <div class="menu-footer">

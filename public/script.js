@@ -46,8 +46,13 @@ function applyMenuFilter(selectedFilter) {
   const drinkCategory = document.querySelector("[data-category='dryck']");
   drinkCategory?.classList.toggle(
     "is-expanded",
-    selectedFilter === "dryck" || selectedFilter === "veg"
+    selectedFilter === "veg"
   );
+  drinkCategory?.classList.toggle("is-veg-filtered", selectedFilter === "veg");
+  if (selectedFilter === "veg") {
+    const thaiSection = drinkCategory?.querySelector(".drink-section-thai");
+    if (thaiSection) thaiSection.open = true;
+  }
 
   menuCategories.forEach((category) => {
     const dishes = category.querySelectorAll(".dish-card");
@@ -109,11 +114,13 @@ filters.forEach((filterButton) => {
 
 filters.forEach((button, index) => button.setAttribute("aria-pressed", String(index === 0)));
 
-document.querySelectorAll("[data-open-drink-filter]").forEach((button) => {
-  button.addEventListener("click", () => {
-    document.querySelector(".filter[data-filter='dryck']")?.click();
-  });
-});
+// A direct preview/share link opens the drinks view, not the full food menu.
+function openDrinksFromHash() {
+  if (window.location.hash !== "#drycker") return;
+  document.querySelector(".filter[data-filter='dryck']")?.click();
+}
+window.addEventListener("hashchange", openDrinksFromHash);
+openDrinksFromHash();
 
 const dialog = document.querySelector("#order-dialog");
 
