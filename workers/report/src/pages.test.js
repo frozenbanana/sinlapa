@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildTrafficQuery } from "./data.js";
+import { acceptTrafficResult, beaconSiteTag, buildTrafficQuery } from "./data.js";
 import { canonicalSitePath, pageLabel, selectTopPages } from "./pages.js";
 
 const SEPTEMBER_GROUPS = [
@@ -46,21 +46,38 @@ test("paths are canonicalized before they are labeled", () => {
   assert.equal(pageLabel("/#meny"), "Menyn");
 });
 
-test("traffic query asks for real pages, bots excluded, and the sampling rate", () => {
+test("traffic query counts every human pageview and limits the page list", () => {
   const query = buildTrafficQuery(
     {
       CF_ACCOUNT_ID: "account",
       RUM_SITE_TAG: "site",
       RUM_HOST_FILTER: "sinlapa.se,www.sinlapa.se"
     },
-    { start: "2026-09-01", end: "2026-09-07" }
+    { start: "2026-11-01", end: "2026-11-30" },
+    { siteTag: "c1c5f248454d426b87c5ee0dcf324cd0" }
   );
-  assert.match(query, /bot: 0/);
+  const [totals, pages] = query.split("pages:");
+  assert.match(query, /siteTag: "c1c5f248454d426b87c5ee0dcf324cd0"/);
+  assert.doesNotMatch(query, /siteTag: "site"/);
+  assert.match(totals, /bot: 0/);
+  assert.doesNotMatch(totals, /requestPath_in/);
+  assert.match(pages, /requestPath_in: \["\/", "\/index\.html"/);
   assert.match(query, /requestHost_in: \["sinlapa\.se", "www\.sinlapa\.se"\]/);
-  assert.match(query, /requestPath_in: \["\/", "\/index\.html"/);
   assert.match(query, /avg \{ sampleInterval \}/);
   assert.match(query, /orderBy: \[count_DESC\]/);
-  assert.match(query, /pages: rumPageloadEventsAdaptiveGroups\(limit: 40/);
+  assert.match(pages, /rumPageloadEventsAdaptiveGroups\(limit: 40/);
   assert.doesNotMatch(query, /\/itm\//);
   assert.doesNotMatch(query, /\/contact/);
+});
+
+test("the beacon token on the live page is the analytics site", () => {
+  const html = `<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c1c5f248454d426b87c5ee0dcf324cd0"}'></script>`;
+  assert.equal(beaconSiteTag(html), "c1c5f248454d426b87c5ee0dcf324cd0");
+  assert.equal(beaconSiteTag("<html></html>"), "");
+});
+
+test("a strict query that returns zero visits is not accepted as the result", () => {
+  assert.equal(acceptTrafficResult({ pageViews: 0 }, 0, 3), false);
+  assert.equal(acceptTrafficResult({ pageViews: 1200 }, 0, 3), true);
+  assert.equal(acceptTrafficResult({ pageViews: 0 }, 2, 3), true);
 });
