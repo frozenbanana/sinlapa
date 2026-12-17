@@ -23,10 +23,33 @@ const QUERY_MODES = [
   { order: false, restrictPaths: false, excludeBots: false }
 ];
 
+export function beaconSiteTag(html) {
+  const match = String(html || "").match(/data-cf-beacon=(['"])\{\s*"token"\s*:\s*"([a-f0-9]{32})"/i);
+  return match?.[2] || "";
+}
+
+export async function resolveSiteTag(env) {
+  const fallback = String(env.RUM_SITE_TAG || "");
+  try {
+    const response = await fetch(env.SITE_URL || "https://sinlapa.se/", {
+      headers: { "user-agent": "SinlapaReport/1" }
+    });
+    if (!response.ok) return fallback;
+    return beaconSiteTag(await response.text()) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function acceptTrafficResult(traffic, modeIndex, modeCount) {
+  if ((Number(traffic?.pageViews) || 0) > 0) return true;
+  return modeIndex === modeCount - 1;
+}
+
 export function buildTrafficQuery(env, range, options = {}) {
-  const { order = true, restrictPaths = true, excludeBots = true } = options;
+  const { order = true, restrictPaths = true, excludeBots = true, siteTag = env.RUM_SITE_TAG } = options;
   const filters = [
-    `siteTag: "${env.RUM_SITE_TAG}"`,
+    `siteTag: "${siteTag}"`,
     `date_geq: "${range.start}"`,
     `date_leq: "${range.end}"`
   ];
@@ -38,24 +61,26 @@ export function buildTrafficQuery(env, range, options = {}) {
     .join(", ");
   if (hosts) filters.push(`requestHost_in: [${hosts}]`);
   if (excludeBots) filters.push("bot: 0");
+  const totalsFilter = filters.join(", ");
+  const pageFilters = [...filters];
   if (restrictPaths) {
     const paths = trackedPaths()
       .map((path) => `"${path}"`)
       .join(", ");
-    filters.push(`requestPath_in: [${paths}]`);
+    pageFilters.push(`requestPath_in: [${paths}]`);
   }
-  const filter = filters.join(", ");
+  const pagesFilter = pageFilters.join(", ");
   const orderBy = order ? ", orderBy: [count_DESC]" : "";
   const pageLimit = restrictPaths ? 40 : 1000;
   return `{
     viewer {
       accounts(filter: { accountTag: "${env.CF_ACCOUNT_ID}" }) {
-        totals: rumPageloadEventsAdaptiveGroups(limit: 1, filter: { ${filter} }) {
+        totals: rumPageloadEventsAdaptiveGroups(limit: 1, filter: { ${totalsFilter} }) {
           count
           avg { sampleInterval }
           sum { visits }
         }
-        pages: rumPageloadEventsAdaptiveGroups(limit: ${pageLimit}, filter: { ${filter} }${orderBy}) {
+        pages: rumPageloadEventsAdaptiveGroups(limit: ${pageLimit}, filter: { ${pagesFilter} }${orderBy}) {
           count
           avg { sampleInterval }
           dimensions { requestPath }
@@ -82,11 +107,13 @@ function readTraffic(data) {
   };
 }
 
-async function queryTraffic(env, range) {
+async function queryTraffic(env, range, siteTag) {
   let lastError;
-  for (const mode of QUERY_MODES) {
+  for (let index = 0; index < QUERY_MODES.length; index += 1) {
+    const mode = QUERY_MODES[index];
     try {
-      const traffic = readTraffic(await graphql(env, buildTrafficQuery(env, range, mode)));
+      const traffic = readTraffic(await graphql(env, buildTrafficQuery(env, range, { ...mode, siteTag })));
+      if (!acceptTrafficResult(traffic, index, QUERY_MODES.length)) continue;
       return {
         visits: traffic.visits,
         pageViews: traffic.pageViews,
@@ -115,13 +142,14 @@ function isPartial(period, startedAt) {
 }
 
 async function collectTraffic(env, period) {
-  if (!env.RUM_SITE_TAG || !env.CF_API_TOKEN) {
+  const siteTag = await resolveSiteTag(env);
+  if (!siteTag || !env.CF_API_TOKEN) {
     return { available: false, partial: false, note: "Trafikmätning är inte aktiverad ännu." };
   }
   try {
     const [current, previous] = await Promise.all([
-      queryTraffic(env, periodRange(period)),
-      queryTraffic(env, periodRange(previousPeriod(period)))
+      queryTraffic(env, periodRange(period), siteTag),
+      queryTraffic(env, periodRange(previousPeriod(period)), siteTag)
     ]);
     return {
       available: true,
