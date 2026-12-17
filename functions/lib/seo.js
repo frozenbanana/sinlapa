@@ -1,3 +1,5 @@
+import { specialHoursDisplay, stockholmTodayIso } from "./config.js";
+
 const DAY_ORDER = [
   "monday",
   "tuesday",
@@ -333,7 +335,47 @@ function buildMenu(config) {
   return { "@type": "Menu", hasMenuSection: sections };
 }
 
-export function buildRestaurantSchema(config, baseUrl, location) {
+const SCHEMA_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function weekdayForIsoDate(iso) {
+  const [year, month, day] = iso.split("-").map(Number);
+  return SCHEMA_WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+}
+
+function upcomingSpecialHours(config, todayIso) {
+  return (config.specialHours || []).filter((day) => day.date >= todayIso);
+}
+
+function specialOpeningHoursSpecification(config, todayIso) {
+  const specs = [];
+  for (const day of upcomingSpecialHours(config, todayIso)) {
+    const dayOfWeek = weekdayForIsoDate(day.date);
+    if (day.closed || !day.periods?.length) {
+      specs.push({
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek,
+        opens: "00:00",
+        closes: "00:00",
+        validFrom: day.date,
+        validThrough: day.date
+      });
+      continue;
+    }
+    for (const period of day.periods) {
+      specs.push({
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek,
+        opens: period.open,
+        closes: period.close,
+        validFrom: day.date,
+        validThrough: day.date
+      });
+    }
+  }
+  return specs;
+}
+
+export function buildRestaurantSchema(config, baseUrl, location, todayIso = stockholmTodayIso()) {
   const hours = config.hours || {};
 
   const openingHoursSpecification = [];
@@ -349,6 +391,8 @@ export function buildRestaurantSchema(config, baseUrl, location) {
       });
     }
   }
+
+  const specialHours = specialOpeningHoursSpecification(config, todayIso);
 
   const schema = {
     "@context": "https://schema.org",
@@ -369,6 +413,7 @@ export function buildRestaurantSchema(config, baseUrl, location) {
       addressCountry: "SE"
     },
     openingHoursSpecification,
+    ...(specialHours.length ? { specialOpeningHoursSpecification: specialHours } : {}),
     acceptsReservations: true,
     menu: `${baseUrl}/#meny`,
     hasMenu: buildMenu(config)
@@ -402,6 +447,14 @@ function hoursText(config) {
   return lines.join("\n");
 }
 
+function specialHoursText(config, todayIso) {
+  const days = upcomingSpecialHours(config, todayIso);
+  if (!days.length) return "";
+  return days
+    .map((day) => `- ${day.label}: ${specialHoursDisplay(day)}`)
+    .join("\n");
+}
+
 function lunchText(config) {
   const lunch = config.lunch || {};
   const lines = [];
@@ -433,7 +486,8 @@ function menuText() {
   return lines.join("\n");
 }
 
-export function buildLlmsTxt(config, baseUrl) {
+export function buildLlmsTxt(config, baseUrl, todayIso = stockholmTodayIso()) {
+  const special = specialHoursText(config, todayIso);
   return [
     "# Sinlapa",
     "",
@@ -448,6 +502,7 @@ export function buildLlmsTxt(config, baseUrl) {
     "- E-post: info@sinlapa.se",
     "- Adress: Amiralsgatan 8K, 211 55 Malmö",
     "- Öppettider: " + (config.hours?.monday?.label || "vardagar 11–14, fre 11–21, lör 12–21"),
+    ...(special ? ["- Särskilda öppettider:", special] : []),
     "- Boka bord: via formuläret på webbplatsen (större sällskap ringer).",
     "- Catering: från 10 personer, förfrågan via formuläret på webbplatsen.",
     "- Beställning: avhämtning eller leverans samma dag, se webbplatsen.",
@@ -457,8 +512,9 @@ export function buildLlmsTxt(config, baseUrl) {
   ].join("\n");
 }
 
-export function buildLlmsFullTxt(config, baseUrl) {
+export function buildLlmsFullTxt(config, baseUrl, todayIso = stockholmTodayIso()) {
   const lunch = lunchText(config);
+  const special = specialHoursText(config, todayIso);
   return [
     "# Sinlapa",
     "",
@@ -477,6 +533,7 @@ export function buildLlmsFullTxt(config, baseUrl) {
     "## Öppettider",
     "",
     hoursText(config),
+    ...(special ? ["", "## Särskilda öppettider", "", special] : []),
     "",
     "## Veckans lunch",
     "",

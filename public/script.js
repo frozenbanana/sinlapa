@@ -153,6 +153,17 @@ const DAY_ORDER = [
 
 let siteConfig = null;
 
+const FALLBACK_SPECIAL_HOURS = [
+  { date: "2026-12-21", label: "Måndag 21 dec", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
+  { date: "2026-12-22", label: "Tisdag 22 dec", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
+  { date: "2026-12-23", label: "Onsdag 23 dec", closed: true, periods: [] },
+  { date: "2026-12-24", label: "Torsdag 24 dec", closed: true, periods: [] },
+  { date: "2026-12-25", label: "Juldagen 25 dec", closed: true, periods: [] },
+  { date: "2026-12-26", label: "Annandag jul 26 dec", closed: true, periods: [] },
+  { date: "2026-12-31", label: "Nyårsafton 31 dec", closed: true, periods: [] },
+  { date: "2027-01-01", label: "Nyårsdagen 1 jan", closed: false, periods: [{ open: "16:00", close: "21:30" }] }
+];
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -168,6 +179,38 @@ function minutesFromTime(value) {
 
 function formatCompactTime(value) {
   return String(value || "").replace(/^0/, "").replace(":00", "");
+}
+
+function formatSpecialTime(value) {
+  const [rawHour, rawMinute = "00"] = String(value || "").split(":");
+  const hour = String(Number(rawHour));
+  if (!rawMinute || rawMinute === "00") return hour;
+  return `${hour}.${rawMinute}`;
+}
+
+function specialHoursText(day) {
+  if (!day || day.closed || !day.periods?.length) return "Stängt";
+  return day.periods
+    .map((period) => `${formatSpecialTime(period.open)}–${formatSpecialTime(period.close)}`)
+    .join(", ");
+}
+
+function stockholmClock(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Stockholm",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
+  const value = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const hour = Number(value.hour);
+  return {
+    iso: `${value.year}-${value.month}-${value.day}`,
+    minutes: (hour === 24 ? 0 : hour) * 60 + Number(value.minute)
+  };
 }
 
 function applyLunch(lunch) {
@@ -240,11 +283,59 @@ function applyHours(hours) {
   }).join("");
 }
 
-function updateOpeningStatus(hours) {
+function applySpecialHours(specialHours) {
+  const block = document.querySelector("#special-hours");
+  const list = document.querySelector("#special-hours-list");
+  if (!block || !list || !Array.isArray(specialHours)) return;
+
+  const today = stockholmClock().iso;
+  const upcoming = specialHours
+    .filter((day) => day?.date >= today)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+  if (!upcoming.length) {
+    block.hidden = true;
+    list.innerHTML = "";
+    return;
+  }
+
+  block.hidden = false;
+  list.innerHTML = upcoming.map((day) => `
+    <div><dt>${escapeHtml(day.label)}</dt><dd>${escapeHtml(specialHoursText(day))}</dd></div>
+  `).join("");
+}
+
+function statusFromPeriods(periods, minutes) {
+  const currentPeriod = periods.find((period) => minutes >= period.start && minutes < period.end);
+  const nextPeriod = periods.find((period) => minutes < period.start);
+  if (currentPeriod) return `Öppet till ${currentPeriod.closeLabel}`;
+  if (nextPeriod) return `Öppnar ${nextPeriod.openLabel}`;
+  return "";
+}
+
+function updateOpeningStatus(hours, specialHours = FALLBACK_SPECIAL_HOURS) {
   const status = document.querySelector("#open-status");
   if (!status) return;
 
   const now = new Date();
+  const clock = stockholmClock(now);
+  const exceptions = Array.isArray(specialHours) ? specialHours : FALLBACK_SPECIAL_HOURS;
+  const special = exceptions.find((day) => day.date === clock.iso);
+  if (special) {
+    if (special.closed || !special.periods?.length) {
+      status.textContent = "Stängt idag";
+      return;
+    }
+    const periods = special.periods.map((period) => ({
+      start: minutesFromTime(period.open),
+      end: minutesFromTime(period.close),
+      openLabel: formatCompactTime(period.open),
+      closeLabel: formatCompactTime(period.close)
+    }));
+    status.textContent = statusFromPeriods(periods, clock.minutes) || "Stängt idag";
+    return;
+  }
+
   const dayIndex = now.getDay();
   const dayKey = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][dayIndex];
   const minutes = now.getHours() * 60 + now.getMinutes();
@@ -303,7 +394,8 @@ async function loadSiteConfig() {
     siteConfig = await response.json();
     applyLunch(siteConfig.lunch);
     applyHours(siteConfig.hours);
-    updateOpeningStatus(siteConfig.hours);
+    applySpecialHours(siteConfig.specialHours);
+    updateOpeningStatus(siteConfig.hours, siteConfig.specialHours);
   } catch {
     updateOpeningStatus(null);
   }

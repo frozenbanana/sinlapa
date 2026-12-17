@@ -1490,6 +1490,20 @@ textarea {
   text-align: right;
 }
 
+.hours-special {
+  margin-top: 28px;
+}
+
+.hours-special h4 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.hours-special dl div:last-child {
+  border-bottom: 0;
+}
+
 .hours-lunch {
   display: flex;
   flex-direction: column;

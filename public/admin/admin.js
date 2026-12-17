@@ -173,6 +173,8 @@ function renderGalleryGrids(selectedKey = "") {
   }
 }
 
+let loadedSpecialHours;
+
 function collectConfigFromForm() {
   const lunchItems = [...lunchItemsEl.querySelectorAll("[data-lunch-item]")].map((item) => ({
     tag: item.querySelector('[data-field="tag"]').value.trim(),
@@ -205,11 +207,13 @@ function collectConfigFromForm() {
       included: configForm.elements["lunch-included"].value.trim(),
       items: lunchItems
     },
-    hours
+    hours,
+    ...(Array.isArray(loadedSpecialHours) ? { specialHours: loadedSpecialHours } : {})
   };
 }
 
 function fillForm(config) {
+  loadedSpecialHours = Array.isArray(config.specialHours) ? config.specialHours : undefined;
   configForm.elements["lunch-title"].value = config.lunch.title || "";
   configForm.elements["lunch-week-label"].value = config.lunch.weekLabel || "";
   configForm.elements["lunch-price"].value = config.lunch.price || "";

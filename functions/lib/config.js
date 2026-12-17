@@ -38,6 +38,16 @@ export const DEFAULT_CONFIG = {
       periods: [{ open: "16:00", close: "21:30" }]
     }
   },
+  specialHours: [
+    { date: "2026-12-21", label: "Måndag 21 dec", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
+    { date: "2026-12-22", label: "Tisdag 22 dec", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
+    { date: "2026-12-23", label: "Onsdag 23 dec", closed: true, periods: [] },
+    { date: "2026-12-24", label: "Torsdag 24 dec", closed: true, periods: [] },
+    { date: "2026-12-25", label: "Juldagen 25 dec", closed: true, periods: [] },
+    { date: "2026-12-26", label: "Annandag jul 26 dec", closed: true, periods: [] },
+    { date: "2026-12-31", label: "Nyårsafton 31 dec", closed: true, periods: [] },
+    { date: "2027-01-01", label: "Nyårsdagen 1 jan", closed: false, periods: [{ open: "16:00", close: "21:30" }] }
+  ],
   lunch: {
     price: "139 kr",
     hoursLabel: "Måndag–fredag 11–14",
@@ -89,6 +99,65 @@ function buildHoursLabel(day) {
   }).join(", ");
 }
 
+function formatSpecialTime(value) {
+  const [rawHour, rawMinute = "00"] = String(value || "").split(":");
+  const hour = String(Number(rawHour));
+  if (!rawMinute || rawMinute === "00") return hour;
+  return `${hour}.${rawMinute}`;
+}
+
+export function specialHoursDisplay(day) {
+  if (!day || day.closed || !day.periods?.length) return "Stängt";
+  return day.periods
+    .map((period) => `${formatSpecialTime(period.open)}–${formatSpecialTime(period.close)}`)
+    .join(", ");
+}
+
+export function stockholmTodayIso(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Stockholm",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(date);
+  const value = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${value.year}-${value.month}-${value.day}`;
+}
+
+function isIsoDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year
+    && date.getUTCMonth() === month - 1
+    && date.getUTCDate() === day;
+}
+
+function normalizeSpecialDay(day) {
+  if (!day || typeof day !== "object") return null;
+  const date = String(day.date || "").trim();
+  const label = String(day.label || "").trim();
+  if (!isIsoDate(date) || !label) return null;
+  const periods = Array.isArray(day.periods)
+    ? day.periods.map(normalizePeriod).filter(Boolean)
+    : [];
+  const closed = Boolean(day.closed) || periods.length === 0;
+  return {
+    date,
+    label,
+    closed,
+    periods: closed ? [] : periods
+  };
+}
+
+function normalizeSpecialHours(input) {
+  const source = Array.isArray(input) ? input : DEFAULT_CONFIG.specialHours;
+  return source
+    .map(normalizeSpecialDay)
+    .filter(Boolean)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
@@ -132,6 +201,7 @@ export function normalizeConfig(input = {}) {
     base.lunch.items = clone(DEFAULT_CONFIG.lunch.items);
   }
 
+  base.specialHours = normalizeSpecialHours(input.specialHours);
   base.updatedAt = input.updatedAt || null;
   return base;
 }
