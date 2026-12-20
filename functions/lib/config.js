@@ -41,12 +41,17 @@ export const DEFAULT_CONFIG = {
   specialHours: [
     { date: "2026-12-21", label: "Måndag 21 dec", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
     { date: "2026-12-22", label: "Tisdag 22 dec", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
-    { date: "2026-12-23", label: "Onsdag 23 dec", closed: true, periods: [] },
+    { date: "2026-12-23", label: "Onsdag 23 dec", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
     { date: "2026-12-24", label: "Torsdag 24 dec", closed: true, periods: [] },
-    { date: "2026-12-25", label: "Juldagen 25 dec", closed: true, periods: [] },
-    { date: "2026-12-26", label: "Annandag jul 26 dec", closed: true, periods: [] },
+    { date: "2026-12-25", label: "Juldagen 25 dec", closed: false, periods: [{ open: "16:00", close: "21:30" }] },
+    { date: "2026-12-26", label: "Annandag jul 26 dec", closed: false, periods: [{ open: "16:00", close: "21:30" }] },
+    { date: "2026-12-28", label: "Måndag 28 dec", closed: false, periods: [{ open: "16:00", close: "21:30" }] },
+    { date: "2026-12-29", label: "Tisdag 29 dec", closed: false, periods: [{ open: "16:00", close: "21:30" }] },
+    { date: "2026-12-30", label: "Onsdag 30 dec", closed: true, periods: [] },
     { date: "2026-12-31", label: "Nyårsafton 31 dec", closed: true, periods: [] },
-    { date: "2027-01-01", label: "Nyårsdagen 1 jan", closed: false, periods: [{ open: "16:00", close: "21:30" }] }
+    { date: "2027-01-01", label: "Nyårsdagen 1 jan", closed: false, periods: [{ open: "16:00", close: "21:30" }] },
+    { date: "2027-01-05", label: "Trettondagsafton 5 jan", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
+    { date: "2027-01-06", label: "Trettondedag jul 6 jan", closed: false, periods: [{ open: "11:00", close: "21:30" }] }
   ],
   lunch: {
     price: "139 kr",
@@ -150,12 +155,40 @@ function normalizeSpecialDay(day) {
   };
 }
 
+const PREVIOUS_HOLIDAY_HOURS = [
+  { date: "2026-12-21", label: "Måndag 21 dec", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
+  { date: "2026-12-22", label: "Tisdag 22 dec", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
+  { date: "2026-12-23", label: "Onsdag 23 dec", closed: true, periods: [] },
+  { date: "2026-12-24", label: "Torsdag 24 dec", closed: true, periods: [] },
+  { date: "2026-12-25", label: "Juldagen 25 dec", closed: true, periods: [] },
+  { date: "2026-12-26", label: "Annandag jul 26 dec", closed: true, periods: [] },
+  { date: "2026-12-31", label: "Nyårsafton 31 dec", closed: true, periods: [] },
+  { date: "2027-01-01", label: "Nyårsdagen 1 jan", closed: false, periods: [{ open: "16:00", close: "21:30" }] }
+];
+
+function specialHoursSignature(days) {
+  return JSON.stringify(days.map((day) => [day.date, day.label, day.closed, day.periods]));
+}
+
 function normalizeSpecialHours(input) {
   const source = Array.isArray(input) ? input : DEFAULT_CONFIG.specialHours;
-  return source
+  const normalized = source
     .map(normalizeSpecialDay)
     .filter(Boolean)
     .sort((a, b) => a.date.localeCompare(b.date));
+  const previous = PREVIOUS_HOLIDAY_HOURS
+    .map(normalizeSpecialDay)
+    .filter(Boolean)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  if (specialHoursSignature(normalized) === specialHoursSignature(previous)) {
+    return DEFAULT_CONFIG.specialHours
+      .map(normalizeSpecialDay)
+      .filter(Boolean)
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  return normalized;
 }
 
 function clone(value) {
