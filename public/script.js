@@ -157,7 +157,7 @@ const FALLBACK_SPECIAL_HOURS = [
   { date: "2026-12-21", label: "Måndag 21 dec", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
   { date: "2026-12-22", label: "Tisdag 22 dec", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
   { date: "2026-12-23", label: "Onsdag 23 dec", closed: false, periods: [{ open: "11:00", close: "21:30" }] },
-  { date: "2026-12-24", label: "Torsdag 24 dec", closed: true, periods: [] },
+  { date: "2026-12-24", label: "Julafton 24 dec", closed: true, periods: [] },
   { date: "2026-12-25", label: "Juldagen 25 dec", closed: false, periods: [{ open: "16:00", close: "21:30" }] },
   { date: "2026-12-26", label: "Annandag jul 26 dec", closed: false, periods: [{ open: "16:00", close: "21:30" }] },
   { date: "2026-12-28", label: "Måndag 28 dec", closed: false, periods: [{ open: "16:00", close: "21:30" }] },
